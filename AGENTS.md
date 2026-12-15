@@ -1,18 +1,16 @@
 # AGENTS.md — optimus-image-cropper
 
-Canvas-basierter Angular Image Cropper (`OicCropper`) auf Basis von **Optimus UI**
-(`@openng/optimus-ui`, PrimeNG-kompatibler Fork).
+Canvas-basierter Angular Image Cropper (`OicCropper`) auf Basis von **Optimus UI** (`@openng/optimus-ui`, PrimeNG-kompatibler Fork).
 
-**Nur Regeln, keine Entscheidungen:** Diese Datei enthält ausschließlich Regeln — Anweisungen, die für jede Arbeit in diesem Repo gelten. Dauerhafte Entscheidungen, Begründungen, Messwerte und Historie gehören nicht hierher, sondern in `docs/`/`features/` bzw. die Projekt-Doku; offene Punkte nach `AGENTS.todo.md`; Erledigtes in die Git-Historie.
+**Nur Regeln, keine Entscheidungen:** Diese Datei enthält ausschließlich Regeln — Anweisungen, die für jede Arbeit in diesem Repo gelten. Dauerhafte Entscheidungen, Begründungen, Messwerte und Historie gehören nicht hierher, sondern in `docs/`/`features/` bzw. die Projekt-Doku; offene Punkte nach `Agents.todo.md`; Erledigtes in die Git-Historie.
 
 ## Tech-Stack
 
-- Nx Monorepo + **pnpm** (Node >= 26, pnpm 11.23.0)
-- **Angular 22**: Optimus UI gibt die Angular-Version vor — keine eigene Angular-Version vorziehen
-- Library: `packages/optimus-image-cropper` (ng-packagr) → npm `@all-the.rest/optimus-image-cropper`
-- Demo: `apps/demo` (Aura-Theme aus `@openng/optimus-ui-themes`); E2E: `apps/demo-e2e` (Playwright)
-- Tests: **Vitest** (`@analogjs/vitest-angular`), node-canvas (`canvas`) für Canvas-Tests
-- i18n-Strings (Aria/Buttons) aus **`@openng/optimus-ui-locale`**
+- Nx Monorepo + **pnpm** (Node >= 26, pnpm über `packageManager` gepinnt: 11.23.0).
+- **Angular 22**: Optimus UI gibt die Angular-Version vor — keine eigene Angular-Version vorziehen.
+- Library: `packages/optimus-image-cropper` (ng-packagr) → npm `@all-the.rest/optimus-image-cropper`; Demo: `apps/demo` (Aura-Theme aus `@openng/optimus-ui-themes`); E2E: `apps/demo-e2e` (Playwright).
+- Tests: **Vitest** (`@analogjs/vitest-angular`), node-canvas (`canvas`) für Canvas-Tests.
+- Labels über **`OIC_CROPPER_INTL`** beziehen und nie hartcodieren. Der Token hat integrierte englische Defaults; **`@openng/optimus-ui-locale`** ist optional und kann Locale-Werte liefern. Konsumenten dürfen Labels auch direkt teilweise überschreiben.
 
 ## Befehle
 
@@ -30,38 +28,33 @@ Nach jeder Code-Änderung: build + test + lint der Library ausführen.
 
 ## Konventionen
 
-- Prefix: Klassen `Oic*`, Selektoren `oic-*`, DI-Token `OIC_*`, CSS-Vars `--oic-*`
-- Standalone Components, Signals (`input()`, `output()`, `model()`, `signal()`, `computed()`, `effect()`), `ChangeDetectionStrategy.OnPush`
-- **Keine** `@Input()`/`@Output()`-Dekoratoren, kein RxJS für Zustand/Reaktivität (Signals verwenden)
-- **Zoneless**: kein `zone.js` (weder App noch Tests), Demo nutzt `provideZonelessChangeDetection()`; UI-Updates nur über Signals/Template-Events — kein Code, der auf Zone-Ticks vertraut
-- E2E: Playwright mit **Chrome Desktop UND Mobile Chrome** (beide Projekte müssen grün sein)
-- **Kein Tailwind** (weder Library noch Demo), **kein Angular Material**
-- Styling über Optimus-Design-Tokens `var(--p-*)` (Aura-kompatibel), keine `--mat-sys-*`
-- Core-Klassen `OicCropperCanvas` / `OicCropperInteraction` bleiben framework-neutral (pure TS)
-- SSR-sicher: DOM/Canvas-Zugriffe nur hinter `ensureBrowser()`
-- Aria-Labels der Toolbar aus `@openng/optimus-ui-locale` (Token `OIC_CROPPER_INTL`), nicht hartcodieren
-- Keine Kommentare im Code, sofern nicht explizit gefordert
+- Prefix: Klassen `Oic*`, Selektoren `oic-*`, DI-Token `OIC_*`, CSS-Vars `--oic-*`.
+- Standalone Components, Signals (`input()`, `output()`, `model()`, `signal()`, `computed()`, `effect()`), `ChangeDetectionStrategy.OnPush`.
+- **Keine** `@Input()`/`@Output()`-Dekoratoren, kein RxJS für Zustand/Reaktivität (Signals verwenden).
+- **Zoneless**: kein `zone.js` (weder App noch Tests), Demo nutzt `provideZonelessChangeDetection()`; UI-Updates nur über Signals/Template-Events — kein Code, der auf Zone-Ticks vertraut.
+- E2E: Playwright mit **Chrome Desktop UND Mobile Chrome** (beide Projekte müssen grün sein).
+- **Kein Tailwind** (weder Library noch Demo), **kein Angular Material**; Styling über Optimus-Design-Tokens `var(--p-*)` (Aura-kompatibel), keine `--mat-sys-*`.
+- Nur `OicCropperCanvas` und `OicCropperInteraction` (`packages/optimus-image-cropper/src/core/`) sind framework-neutral (pure TS). Die Cropper-Konfiguration ist Angular-abhängig und verwendet ein `InjectionToken`; Angular-/Optimus-Imports gehören nicht in die beiden framework-neutralen Klassen.
+- SSR-sicher: DOM/Canvas-Zugriffe nur hinter `ensureBrowser()` (`packages/optimus-image-cropper/src/common/platform.ts`).
+- Keine Kommentare im Code, sofern nicht explizit gefordert.
 
-## Upstream-Tracking
+## Bedingte Routen
 
-- Port des Croppers aus `angular-material-extended` (`packages/mat-extended/cropper`); Basis-Commit und ausstehende Upstream-Änderungen stehen in **`docs/UPSTREAM.md`**.
-- **Regel:** Bei jedem Übernehmen von Upstream-Änderungen `docs/UPSTREAM.md` aktualisieren (Basis-Commit, Datum, abgehakte Änderungen).
+- **Cropper-Core berührt** → Nur `OicCropperCanvas` und `OicCropperInteraction` framework-neutral halten; Angular-Konfiguration bleibt über `InjectionToken` angebunden. Verhalten gegen Upstream prüfen, bevor Logik „verbessert" wird.
+- **Upstream-Sync aus `angular-material-extended`** (`packages/mat-extended/cropper`) → `docs/UPSTREAM.md` (Basis-Commit, Datum, abgehakte Änderungen) im selben Schritt aktualisieren.
+- **Toolbar/i18n berührt** → Labels über `OIC_CROPPER_INTL` beziehen, nie hardcodieren. Integrierte englische Defaults funktionieren ohne das optionale Locale-Paket; direkte Teil-Overrides und `@openng/optimus-ui-locale`-Locale-Werte sind möglich.
+- **Release steht an** → `CHANGELOG.md` mit neuen Notes (Features, Fixes, Breaking Changes) in umgekehrter chronologischer Reihenfolge aktualisieren; `docs/RELEASING.md` beachten.
 
 ## Release / CI
 
-- CI: `.github/workflows/ci.yml` — test, lint, build, e2e, Demo-Deploy auf GitHub Pages (main)
-- Release: Tag `v*` → `.github/workflows/release.yml` → npm publish (`--provenance --access public`)
-- Versionierung: Nx release mit `currentVersionResolver: "git-tag"`
-- **CHANGELOG.md** muss bei jedem Release mit neuen Notes (Features, Fixes, Breaking Changes) aktualisiert werden, in umgekehrter chronologischer Reihenfolge
+- CI: `.github/workflows/ci.yml` — test, lint, build, e2e, Demo-Deploy auf GitHub Pages (main).
+- Release: Tag `v*` → `.github/workflows/release.yml` → npm publish (`--provenance --access public`).
+- Versionierung: Nx release mit `currentVersionResolver: "git-tag"`.
 
 ## Arbeitsweise des Haupt-Agenten (Orchestrierung)
 
-- Der Build-/Verify-Flow steht im zentralen Skill `build-verify`
-  (`agents-skills/.agents/skills/build-verify/SKILL.md`),
-  Kernregel `agents-skills/.agents/rules/build-verify.md`: pullen, delegieren,
-  Verify-Runde, committen, amend, push + CI beobachten.
-- Der Haupt-Agent **steuert nur** (planen, delegieren, Status pflegen) und lässt
-  Implementierung und Verifikation von getrennten Subagenten machen.
+- Der Build-/Verify-Flow steht im zentralen Skill `build-verify` (`agents-skills/.agents/skills/build-verify/SKILL.md`), Kernregel `agents-skills/.agents/rules/build-verify.md`: pullen, delegieren, Verify-Runde, committen, amend, push + CI beobachten.
+- Der Haupt-Agent **steuert nur** (planen, delegieren, Status pflegen) und lässt Implementierung und Verifikation von getrennten Subagenten machen.
 
 ## Arbeitsliste
 
