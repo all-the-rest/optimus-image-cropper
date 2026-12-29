@@ -4,6 +4,7 @@ export class OicCropperCanvas {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private image: HTMLImageElement | null = null;
+  private imageRequest = 0;
   private zoom = 1;
   private rotation = 0;
   private cropRect: OicCropRect;
@@ -33,12 +34,17 @@ export class OicCropperCanvas {
   }
 
   async loadImage(src: string): Promise<void> {
+    const request = ++this.imageRequest;
     return new Promise<void>((resolve, reject) => {
       const img = new Image();
       if (src.startsWith('http')) {
         img.crossOrigin = 'anonymous';
       }
       img.onload = () => {
+        if (request !== this.imageRequest) {
+          resolve();
+          return;
+        }
         this.image = img;
         this._imageWidth = img.naturalWidth;
         this._imageHeight = img.naturalHeight;
@@ -61,13 +67,18 @@ export class OicCropperCanvas {
         this.render();
         resolve();
       };
-      img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+      img.onerror = () => {
+        if (request !== this.imageRequest) resolve();
+        else reject(new Error(`Failed to load image: ${src}`));
+      };
       img.src = src;
     });
   }
 
   clearImage(): void {
+    ++this.imageRequest;
     this.image = null;
+    this._imageCache = null;
     this._imageWidth = 0;
     this._imageHeight = 0;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);

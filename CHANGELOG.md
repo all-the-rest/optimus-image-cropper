@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Image loads completing out of order no longer replace the latest selected source or report stale errors.
+
 ## [0.2.0] — 2026-08-05
 
 ### Changed
