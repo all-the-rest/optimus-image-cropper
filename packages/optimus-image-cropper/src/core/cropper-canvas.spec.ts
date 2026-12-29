@@ -85,6 +85,44 @@ describe('OicCropperCanvas', () => {
     expect(rect.height).toBe(0.5);
   });
 
+  it('keeps the newest source when earlier loads complete late', async () => {
+    class DeferredImage {
+      static requests: DeferredImage[] = [];
+      naturalWidth = 0;
+      naturalHeight = 100;
+      onload?: () => void;
+      onerror?: () => void;
+      set src(value: string) {
+        this.naturalWidth = Number(value);
+        DeferredImage.requests.push(this);
+      }
+    }
+    vi.stubGlobal('Image', DeferredImage);
+    const ctx = {
+      clearRect: vi.fn(), drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(),
+      translate: vi.fn(), rotate: vi.fn(), fillRect: vi.fn(), strokeRect: vi.fn(), setLineDash: vi.fn(),
+    };
+    const canvas = { width: 400, height: 400, getContext: () => ctx } as unknown as HTMLCanvasElement;
+    const create = vi.spyOn(document, 'createElement').mockReturnValue(canvas);
+    try {
+      const cropper = new OicCropperCanvas(canvas);
+      const first = cropper.loadImage('111');
+      const second = cropper.loadImage('222');
+      DeferredImage.requests[1].onload?.();
+      await second;
+      DeferredImage.requests[0].onload?.();
+      await first;
+      expect(cropper.imageWidth).toBe(222);
+      const stale = cropper.loadImage('333');
+      cropper.clearImage();
+      DeferredImage.requests[2].onerror?.();
+      await stale;
+      expect(cropper.imageWidth).toBe(0);
+    } finally {
+      create.mockRestore();
+    }
+  });
+
   it('setZoom/getZoom work correctly', () => {
     const cropper = new OicCropperCanvas(createCanvasEl());
 

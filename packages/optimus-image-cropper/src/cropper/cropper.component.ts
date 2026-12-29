@@ -88,6 +88,7 @@ export class OicCropper extends OicValueAccessor<string> {
 
   private _interaction = new OicCropperInteraction();
   private _canvasEngine: OicCropperCanvas | null = null;
+  private _imageRequest = 0;
   private _destroyRef = inject(DestroyRef);
   private _injector = inject(Injector);
   private _activeSrc = signal<string>('');
@@ -431,12 +432,14 @@ export class OicCropper extends OicValueAccessor<string> {
 
   private async _loadImage(src: string): Promise<void> {
     if (!this._canvasEngine) return;
+    const request = ++this._imageRequest;
     this.imageLoaded.set(false);
     this._canvasEngine.clearImage();
     this._canvasEngine.panX = 0;
     this._canvasEngine.panY = 0;
     try {
       await this._canvasEngine.loadImage(src);
+      if (request !== this._imageRequest || this._activeSrc() !== src) return;
       const fitZoom = this._canvasEngine.getZoom();
       this.zoomLevel.set(Math.round(fitZoom * 100));
       this._canvasEngine.setRotation(this.rotation());
@@ -450,6 +453,7 @@ export class OicCropper extends OicValueAccessor<string> {
       this.imageLoaded.set(true);
       this._emitResult();
     } catch {
+      if (request !== this._imageRequest || this._activeSrc() !== src) return;
       this.imageLoaded.set(false);
       this.loadError.emit('Failed to load image: ' + src);
     }
