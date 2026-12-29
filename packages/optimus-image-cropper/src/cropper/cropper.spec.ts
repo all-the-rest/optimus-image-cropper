@@ -211,6 +211,70 @@ describe('OicCropper', () => {
     expect(comp.imageLoaded()).toBe(false);
   });
 
+  it.each([
+    ['src', 'success'], ['src', 'error'],
+    ['form reset', 'success'], ['form reset', 'error'],
+    ['destroy', 'success'], ['destroy', 'error'],
+  ])('invalidates pending image loads on %s (%s)', async (action, outcome) => {
+    const fixture = TestBed.createComponent(OicCropper);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    asCropper(comp)._initCanvas();
+    asCropper(comp)._canvasReady.set(true);
+    fixture.detectChanges();
+
+    const pending: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
+    mockCanvas.loadImage.mockImplementation(() => new Promise<void>((resolve, reject) => {
+      pending.push({ resolve, reject });
+    }));
+    const loadErrors = vi.fn();
+    const cropChanges = vi.fn();
+    comp.loadError.subscribe(loadErrors);
+    comp.cropChange.subscribe(cropChanges);
+    fixture.componentRef.setInput('src', 'pending-image');
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    mockCanvas.clearImage.mockClear();
+
+    if (action === 'src') {
+      fixture.componentRef.setInput('src', '');
+      fixture.detectChanges();
+    } else if (action === 'form reset') {
+      comp.writeValue(undefined);
+      fixture.detectChanges();
+    } else {
+      fixture.destroy();
+    }
+    expect(mockCanvas.clearImage).toHaveBeenCalled();
+    for (const { resolve, reject } of pending) {
+      if (outcome === 'error') reject(new Error('stale failure'));
+      else resolve();
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(comp.imageLoaded()).toBe(false);
+    expect(loadErrors).not.toHaveBeenCalled();
+    expect(cropChanges).not.toHaveBeenCalled();
+  });
+
+  it('discards an already generated crop whose blob resolves after clearing the source', async () => {
+    const fixture = TestBed.createComponent(OicCropper);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    asCropper(comp)._initCanvas();
+    fixture.detectChanges();
+    let finish!: (blob: Blob) => void;
+    mockCanvas.getOutputBlob.mockImplementationOnce(() => new Promise<Blob>(resolve => { finish = resolve; }));
+    const changes = vi.fn();
+    comp.cropChange.subscribe(changes);
+    const emitting = asCropper(comp)._emitResult();
+    comp.writeValue(undefined);
+    finish(new Blob(['stale']));
+    await emitting;
+    expect(changes).not.toHaveBeenCalled();
+    expect(comp.croppedImage()).toBe('');
+  });
+
   it('emits result with blob via _emitResult', async () => {
     const fixture = TestBed.createComponent(OicCropper);
     const comp = fixture.componentInstance;

@@ -118,6 +118,11 @@ describe('OicCropperCanvas', () => {
       DeferredImage.requests[2].onerror?.();
       await stale;
       expect(cropper.imageWidth).toBe(0);
+      const cleared = cropper.loadImage('444');
+      cropper.clearImage();
+      DeferredImage.requests[3].onload?.();
+      await cleared;
+      expect(cropper.imageWidth).toBe(0);
     } finally {
       create.mockRestore();
     }

@@ -107,14 +107,14 @@ export class OicCropper extends OicValueAccessor<string> {
     super();
 
     effect(() => {
-      this._activeSrc.set(this.src());
+      this._activeSrc.set(this.src() ?? '');
     });
 
     effect(() => {
       const src = this._activeSrc();
-      if (src && this._canvasReady() && this._canvasEngine) {
-        this._loadImage(src);
-      }
+      if (!this._canvasReady() || !this._canvasEngine) return;
+      if (src) this._loadImage(src);
+      else this._clearSource();
     });
 
     effect(() => {
@@ -174,9 +174,8 @@ export class OicCropper extends OicValueAccessor<string> {
 
   override writeValue(value: string | undefined): void {
     super.writeValue(value);
-    if (value !== undefined) {
-      this._activeSrc.set(value);
-    }
+    this._activeSrc.set(value ?? '');
+    if (!value) this._clearSource();
   }
 
   zoomIn(): void {
@@ -424,17 +423,30 @@ export class OicCropper extends OicValueAccessor<string> {
     }
 
     this._destroyRef.onDestroy(() => {
-      if (this._emitDebounce) {
-        clearTimeout(this._emitDebounce);
-      }
+      this._invalidateImage();
+      this._canvasEngine = null;
     });
+  }
+
+  private _invalidateImage(): void {
+    ++this._imageRequest;
+    this.imageLoaded.set(false);
+    this._canvasEngine?.clearImage();
+    if (this._emitDebounce) {
+      clearTimeout(this._emitDebounce);
+      this._emitDebounce = null;
+    }
+  }
+
+  private _clearSource(): void {
+    this._invalidateImage();
+    this.croppedImage.set('');
   }
 
   private async _loadImage(src: string): Promise<void> {
     if (!this._canvasEngine) return;
-    const request = ++this._imageRequest;
-    this.imageLoaded.set(false);
-    this._canvasEngine.clearImage();
+    this._invalidateImage();
+    const request = this._imageRequest;
     this._canvasEngine.panX = 0;
     this._canvasEngine.panY = 0;
     try {
@@ -649,12 +661,15 @@ export class OicCropper extends OicValueAccessor<string> {
 
   private async _emitResult(): Promise<void> {
     if (!this._canvasEngine) return;
+    const request = this._imageRequest;
+    const src = this._activeSrc();
     const format = this.outputFormat();
     const quality = this.outputQuality();
     const ow = this.outputWidth() || undefined;
     const oh = this.outputHeight() || undefined;
     const dataUrl = this._canvasEngine.getOutput(format, quality, ow, oh);
     const blob = await this._canvasEngine.getOutputBlob(format, quality, ow, oh);
+    if (request !== this._imageRequest || this._activeSrc() !== src || !this._canvasEngine) return;
 
     let outputWidthFinal = ow ?? 0;
     let outputHeightFinal = oh ?? 0;
