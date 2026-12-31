@@ -39,6 +39,7 @@
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.6",
     "@angular/language-service": "^22.2.6",
+    "@anomaly/tear": "0.4.0",
     "@eslint/js": "^10.0.1",
     "@nx/angular": "24.0.6",
     "@nx/devkit": "24.0.6",

@@ -84,6 +84,10 @@ export class OicCropperInteraction {
 
     if (rect.width < minWidth) rect.width = minWidth;
     if (rect.height < minHeight) rect.height = minHeight;
+    if (aspectRatio === null) {
+      rect.width = Math.min(1, rect.width);
+      rect.height = Math.min(1, rect.height);
+    }
     if (rect.x < 0) rect.x = 0;
     if (rect.y < 0) rect.y = 0;
     if (rect.x + rect.width > 1) rect.x = 1 - rect.width;
