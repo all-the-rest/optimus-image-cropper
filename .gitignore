@@ -61,3 +61,5 @@ test-output/
 .agents
 .codex
 .claude
+
+.tear-failures/
